@@ -1,0 +1,561 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Rose Made of Love 🌹</title>
+
+<style>
+*{box-sizing:border-box}
+html,body{
+ margin:0;width:100%;height:100%;overflow:hidden;
+ background:#030205;color:#f7dce9;
+ font-family:system-ui,sans-serif
+}
+#app{
+ position:fixed;inset:0;
+ background:radial-gradient(ellipse at 50% 42%,#170914,#050207 55%,#020104)
+}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{
+ position:absolute;top:max(16px,env(safe-area-inset-top));
+ left:16px;pointer-events:none;text-shadow:0 2px 12px #000
+}
+.eyebrow{
+ font:11px monospace;letter-spacing:.16em;
+ color:#d98aa9;text-transform:uppercase
+}
+.count{font-size:clamp(23px,6vw,34px);font-weight:650;color:white}
+.sub{font:11px monospace;color:#9f8997;margin-top:4px}
+.caption{
+ position:absolute;bottom:max(25px,env(safe-area-inset-bottom));
+ left:0;right:0;text-align:center;padding:0 18px;pointer-events:none
+}
+.caption strong{
+ display:block;font-size:clamp(17px,4.6vw,23px);
+ color:white;text-shadow:0 2px 14px #000
+}
+.caption span{font-size:11px;color:#b99aaa;letter-spacing:.08em}
+.hint{
+ position:absolute;right:14px;top:18px;
+ font-size:10px;color:#9e8293;text-align:right;
+ line-height:1.5;pointer-events:none
+}
+.controls{
+ position:absolute;right:14px;bottom:100px;
+ display:flex;gap:8px;flex-direction:column
+}
+button{
+ border:1px solid #a86c8a88;background:#180b17cc;
+ color:#f9dce9;border-radius:22px;padding:10px 14px;
+ font-size:12px;backdrop-filter:blur(8px)
+}
+button:active{background:#4b1b39}
+#loading{
+ position:absolute;inset:0;display:grid;place-items:center;
+ color:#eab4cc;font:12px monospace;letter-spacing:.12em;
+ background:#050207;z-index:10
+}
+.legend{
+ position:absolute;left:16px;bottom:100px;
+ font:10px monospace;color:#b39aaa;pointer-events:none
+}
+.dot{
+ display:inline-block;width:6px;height:6px;
+ border-radius:50%;margin:0 5px 0 0;background:#e88bad
+}
+</style>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+ }
+}
+</script>
+</head>
+
+<body>
+<div id="app">
+ <div id="loading">GROWING A ROSE FROM WORDS… 🌹</div>
+
+ <div class="hud">
+  <div class="eyebrow">117 LANGUAGES · ONE FEELING</div>
+  <div class="count">22,186</div>
+  <div class="sub">TEXT PARTICLES · 117 TRANSLATIONS</div>
+ </div>
+
+ <div class="hint">DRAG TO ROTATE<br>PINCH TO ZOOM</div>
+
+ <div class="legend">
+  <span class="dot"></span>PETALS
+  &nbsp;
+  <span class="dot" style="background:#64d9a1"></span>STEM
+ </div>
+
+ <div class="controls">
+  <button id="motion">Pause motion</button>
+  <button id="reset">Reset view</button>
+ </div>
+
+ <div class="caption">
+  <strong>“I love you” — in every way words can say it.</strong>
+  <span>22,186 WORD PARTICLES · 117 LANGUAGES</span>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const app=document.querySelector('#app');
+const loading=document.querySelector('#loading');
+
+try{
+
+// 117 LANGUAGE TRANSLATIONS
+
+const languageData = [
+{"lang":"English","text":"I love you"},
+{"lang":"Hindi","text":"मैं तुमसे प्यार करता हूँ"},
+{"lang":"Marathi","text":"मी तुझ्यावर प्रेम करतो"},
+{"lang":"Bengali","text":"আমি তোমাকে ভালোবাসি"},
+{"lang":"Gujarati","text":"હું તને પ્રેમ કરું છું"},
+{"lang":"Punjabi","text":"ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ"},
+{"lang":"Tamil","text":"நான் உன்னை காதலிக்கிறேன்"},
+{"lang":"Telugu","text":"నేను నిన్ను ప్రేమిస్తున్నాను"},
+{"lang":"Kannada","text":"ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ"},
+{"lang":"Malayalam","text":"ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു"},
+{"lang":"Urdu","text":"میں تم سے محبت کرتا ہوں"},
+{"lang":"Sanskrit","text":"त्वां प्रेम करोमि"},
+{"lang":"French","text":"Je t’aime"},
+{"lang":"Spanish","text":"Te amo"},
+{"lang":"German","text":"Ich liebe dich"},
+{"lang":"Italian","text":"Ti amo"},
+{"lang":"Portuguese","text":"Eu te amo"},
+{"lang":"Dutch","text":"Ik hou van jou"},
+{"lang":"Afrikaans","text":"Ek is lief vir jou"},
+{"lang":"Swedish","text":"Jag älskar dig"},
+{"lang":"Norwegian","text":"Jeg elsker deg"},
+{"lang":"Danish","text":"Jeg elsker dig"},
+{"lang":"Finnish","text":"Rakastan sinua"},
+{"lang":"Icelandic","text":"Ég elska þig"},
+{"lang":"Irish","text":"Tá grá agam duit"},
+{"lang":"Welsh","text":"Rwy’n dy garu di"},
+{"lang":"Scottish Gaelic","text":"Tha gaol agam ort"},
+{"lang":"Basque","text":"Maite zaitut"},
+{"lang":"Catalan","text":"T’estimo"},
+{"lang":"Galician","text":"Quérote"},
+{"lang":"Romanian","text":"Te iubesc"},
+{"lang":"Albanian","text":"Të dua"},
+{"lang":"Greek","text":"Σ’ αγαπώ"},
+{"lang":"Russian","text":"Я тебя люблю"},
+{"lang":"Ukrainian","text":"Я тебе кохаю"},
+{"lang":"Polish","text":"Kocham cię"},
+{"lang":"Czech","text":"Miluji tě"},
+{"lang":"Slovak","text":"Ľúbim ťa"},
+{"lang":"Slovenian","text":"Ljubim te"},
+{"lang":"Croatian","text":"Volim te"},
+{"lang":"Serbian","text":"Волим те"},
+{"lang":"Bulgarian","text":"Обичам те"},
+{"lang":"Macedonian","text":"Те сакам"},
+{"lang":"Hungarian","text":"Szeretlek"},
+{"lang":"Estonian","text":"Ma armastan sind"},
+{"lang":"Latvian","text":"Es tevi mīlu"},
+{"lang":"Lithuanian","text":"Aš tave myliu"},
+{"lang":"Turkish","text":"Seni seviyorum"},
+{"lang":"Azerbaijani","text":"Mən səni sevirəm"},
+{"lang":"Armenian","text":"Ես քեզ սիրում եմ"},
+{"lang":"Georgian","text":"მიყვარხარ"},
+{"lang":"Arabic","text":"أحبك"},
+{"lang":"Hebrew","text":"אני אוהב אותך"},
+{"lang":"Persian","text":"دوستت دارم"},
+{"lang":"Kurdish","text":"Ez ji te hez dikim"},
+{"lang":"Pashto","text":"زه تا سره مینه لرم"},
+{"lang":"Kazakh","text":"Мен сені сүйемін"},
+{"lang":"Uzbek","text":"Men seni sevaman"},
+{"lang":"Kyrgyz","text":"Мен сени сүйөм"},
+{"lang":"Mongolian","text":"Би чамд хайртай"},
+{"lang":"Chinese (Mandarin)","text":"我爱你"},
+{"lang":"Cantonese","text":"我愛你"},
+{"lang":"Japanese","text":"愛してる"},
+{"lang":"Korean","text":"사랑해요"},
+{"lang":"Vietnamese","text":"Anh yêu em"},
+{"lang":"Thai","text":"ฉันรักคุณ"},
+{"lang":"Lao","text":"ຂ້ອຍຮັກເຈົ້າ"},
+{"lang":"Khmer","text":"ខ្ញុំស្រឡាញ់អ្នក"},
+{"lang":"Burmese","text":"မင်းကိုချစ်တယ်"},
+{"lang":"Indonesian","text":"Aku cinta kamu"},
+{"lang":"Malay","text":"Saya cinta padamu"},
+{"lang":"Filipino","text":"Mahal kita"},
+{"lang":"Javanese","text":"Aku tresna karo kowe"},
+{"lang":"Sundanese","text":"Abdi bogoh ka anjeun"},
+{"lang":"Swahili","text":"Nakupenda"},
+{"lang":"Zulu","text":"Ngiyakuthanda"},
+{"lang":"Xhosa","text":"Ndiyakuthanda"},
+{"lang":"Yoruba","text":"Mo nifẹ rẹ"},
+{"lang":"Igbo","text":"A hụrụ m gị n’anya"},
+{"lang":"Hausa","text":"Ina son ka"},
+{"lang":"Amharic","text":"እወድሃለሁ"},
+{"lang":"Somali","text":"Waan ku jeclahay"},
+{"lang":"Oromo","text":"Sin jaalladha"},
+{"lang":"Kinyarwanda","text":"Ndagukunda"},
+{"lang":"Shona","text":"Ndinokuda"},
+{"lang":"Sesotho","text":"Kea u rata"},
+{"lang":"Setswana","text":"Ke a go rata"},
+{"lang":"Malagasy","text":"Tiako ianao"},
+{"lang":"Maori","text":"Kei te aroha au ki a koe"},
+{"lang":"Samoan","text":"Ou te alofa ia te oe"},
+{"lang":"Tongan","text":"ʻOku ou ʻofa atu"},
+{"lang":"Fijian","text":"Au domoni iko"},
+{"lang":"Haitian Creole","text":"Mwen renmen ou"},
+{"lang":"Esperanto","text":"Mi amas vin"},
+{"lang":"Latin","text":"Te amo"},
+{"lang":"Hawaiian","text":"Aloha au iā ʻoe"},
+{"lang":"Tahitian","text":"Ua here vau ia oe"},
+{"lang":"Quechua","text":"Kuyayki"},
+{"lang":"Aymara","text":"Munsma"},
+{"lang":"Guarani","text":"Rohayhu"},
+{"lang":"Nahuatl","text":"Nimitztlazohtla"},
+{"lang":"Mayan (Yucatec)","text":"In yaakumech"},
+{"lang":"Inuktitut","text":"ᓇᒡᓕᒋᕙᒋᑦ"},
+{"lang":"Greenlandic","text":"Asavakkit"},
+{"lang":"Luxembourgish","text":"Ech hunn dech gär"},
+{"lang":"Maltese","text":"Inħobbok"},
+{"lang":"Bosnian","text":"Volim te"},
+{"lang":"Belarusian","text":"Я цябе кахаю"},
+{"lang":"Tajik","text":"Ман туро дӯст медорам"},
+{"lang":"Turkmen","text":"Men seni söýýärin"},
+{"lang":"Uyghur","text":"مەن سېنى سۆيىمەن"},
+{"lang":"Tibetan","text":"ང་ཁྱེད་རང་ལ་དགའ་པོ་ཡོད།"},
+{"lang":"Nepali","text":"म तिमीलाई माया गर्छु"},
+{"lang":"Odia","text":"ମୁଁ ତୁମକୁ ଭଲ ପାଏ"},
+{"lang":"Assamese","text":"মই তোমাক ভাল পাওঁ"},
+{"lang":"Bhojpuri","text":"हम तोहरा से प्यार करेनी"},
+{"lang":"Maithili","text":"हम अहाँ सँ प्रेम करैत छी"}
+];
+
+if(languageData.length!==117){
+ throw new Error('Language list must contain 117 entries.');
+}
+
+// SCENE
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x050207,.022);
+
+const camera=new THREE.PerspectiveCamera(
+ 42,innerWidth/innerHeight,.1,100
+);
+camera.position.set(0,1.8,13.5);
+
+const renderer=new THREE.WebGLRenderer({
+ antialias:true,alpha:true,powerPreference:'high-performance'
+});
+
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+app.prepend(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff,1.5));
+
+const pinkLight=new THREE.PointLight(0xff6caa,70,24);
+pinkLight.position.set(-4,5,6);
+scene.add(pinkLight);
+
+const greenLight=new THREE.PointLight(0x3cffaa,35,18);
+greenLight.position.set(3,-4,4);
+scene.add(greenLight);
+
+// CAMERA CONTROLS
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.dampingFactor=.055;
+controls.minDistance=7;
+controls.maxDistance=19;
+controls.target.set(0,.8,0);
+controls.autoRotate=true;
+controls.autoRotateSpeed=.55;
+controls.enablePan=false;
+
+// SEEDED RANDOM GENERATOR
+
+let seed=9817;
+function rand(){
+ seed=(seed*1664525+1013904223)>>>0;
+ return seed/4294967296;
+}
+
+// PETAL PARTICLES
+
+const total=22186;
+const layers=[
+ {n:13,r:.10,len:3.05,w:1.18,z:.15,tilt:.04},
+ {n:12,r:.22,len:2.55,w:1.05,z:.42,tilt:-.10},
+ {n:10,r:.32,len:2.02,w:.88,z:.72,tilt:-.25},
+ {n:8,r:.42,len:1.48,w:.70,z:1.02,tilt:-.40},
+ {n:6,r:.48,len:.98,w:.55,z:1.28,tilt:-.56}
+];
+
+const wordGeo=new THREE.PlaneGeometry(1,.25);
+const matrices=languageData.map(()=>[]);
+const dummy=new THREE.Object3D();
+
+let globalIndex=0;
+const petalsTotal=49;
+const perPetal=Math.ceil(total/petalsTotal);
+
+for(const L of layers){
+ for(let p=0;p<L.n;p++){
+
+  const center=p/L.n*Math.PI*2+(rand()-.5)*.12;
+
+  for(let j=0;j<perPetal&&globalIndex<total;j++){
+
+   const u=.035+.93*rand();
+   const v=(rand()-.5)*1.8;
+
+   const width=L.w*Math.pow(Math.sin(Math.PI*u),.72);
+   const across=v*width*.5;
+   const radial=L.r+u*L.len;
+   const angle=center+across/(radial+.5);
+   const curl=Math.sin(u*Math.PI)*.36+u*u*.20;
+
+   const x=Math.cos(angle)*radial;
+   const y=Math.sin(angle)*radial;
+   const z=L.z+curl+L.tilt*u+(1-Math.abs(v))*.10;
+
+   dummy.position.set(x,y,z);
+   dummy.rotation.set(
+    (rand()-.5)*.30,
+    (rand()-.5)*.25,
+    angle+Math.PI/2+(rand()-.5)*.35
+   );
+
+   const s=.13+rand()*.10;
+   dummy.scale.set(s,s*.38,1);
+   dummy.updateMatrix();
+
+   matrices[globalIndex%languageData.length]
+    .push(dummy.matrix.clone());
+
+   globalIndex++;
+  }
+ }
+}
+
+// BUILD THE 117 TEXTURE GROUPS
+
+languageData.forEach((entry,index)=>{
+
+ const canvas=document.createElement('canvas');
+ canvas.width=512;
+ canvas.height=128;
+
+ const ctx=canvas.getContext('2d');
+ ctx.clearRect(0,0,512,128);
+ ctx.font='bold 48px system-ui,sans-serif';
+ ctx.textAlign='center';
+ ctx.textBaseline='middle';
+ ctx.shadowColor='#ffb4d0';
+ ctx.shadowBlur=8;
+
+ ctx.fillStyle=index%5===0?'#a8ffd2':'#ffd5e5';
+ ctx.fillText(entry.text,256,64,490);
+
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;
+
+ const material=new THREE.MeshBasicMaterial({
+  map:texture,
+  transparent:true,
+  side:THREE.DoubleSide,
+  depthWrite:false,
+  opacity:.86
+ });
+
+ const mesh=new THREE.InstancedMesh(
+  wordGeo,material,matrices[index].length
+ );
+
+ mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+
+ matrices[index].forEach((matrix,i)=>{
+  mesh.setMatrixAt(i,matrix);
+ });
+
+ mesh.instanceMatrix.needsUpdate=true;
+ mesh.frustumCulled=false;
+ scene.add(mesh);
+});
+
+// GREEN STEM
+
+const stemMat=new THREE.MeshStandardMaterial({
+ color:0x167b50,roughness:.72,metalness:.05
+});
+
+const stem=new THREE.Mesh(
+ new THREE.CylinderGeometry(.13,.22,4.7,18),
+ stemMat
+);
+
+stem.position.set(0,-2.25,-.18);
+stem.rotation.z=-.04;
+scene.add(stem);
+
+// LEAVES
+
+function leaf(side){
+
+ const geometry=new THREE.SphereGeometry(1,24,12);
+
+ const material=new THREE.MeshStandardMaterial({
+  color:0x16895a,
+  roughness:.58,
+  side:THREE.DoubleSide
+ });
+
+ const object=new THREE.Mesh(geometry,material);
+
+ object.scale.set(1.18,.30,.10);
+ object.position.set(side*.72,-2.0,-.08);
+ object.rotation.z=side*.48;
+
+ scene.add(object);
+}
+
+leaf(-1);
+leaf(1);
+
+// BASE
+
+const base=new THREE.Mesh(
+ new THREE.SphereGeometry(.48,24,16),
+ new THREE.MeshStandardMaterial({
+  color:0x126744,roughness:.8
+ })
+);
+
+base.position.set(0,-4.52,0);
+base.scale.set(1,.45,1);
+scene.add(base);
+
+// FLOATING LOVE WORDS
+
+const floatGroup=new THREE.Group();
+scene.add(floatGroup);
+
+for(let i=0;i<95;i++){
+
+ const canvas=document.createElement('canvas');
+ canvas.width=320;
+ canvas.height=64;
+
+ const ctx=canvas.getContext('2d');
+ ctx.font='30px Georgia';
+ ctx.fillStyle=i%3===0?'#ff9fc5':
+               i%3===1?'#8ce7b9':'#f2c9df';
+ ctx.globalAlpha=.65;
+
+ ctx.fillText(languageData[i%117].text,8,43);
+
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;
+
+ const sprite=new THREE.Sprite(
+  new THREE.SpriteMaterial({
+   map:texture,
+   transparent:true,
+   depthWrite:false,
+   opacity:.68
+  })
+ );
+
+ const angle=rand()*Math.PI*2;
+ const radius=3.4+rand()*3.4;
+
+ sprite.position.set(
+  Math.cos(angle)*radius,
+  (rand()-.5)*7,
+  Math.sin(angle)*radius
+ );
+
+ sprite.scale.set(1.25,.25,1);
+ floatGroup.add(sprite);
+}
+
+// BUTTONS
+
+let running=true;
+
+document.querySelector('#motion').onclick=()=>{
+
+ running=!running;
+ controls.autoRotate=running;
+
+ document.querySelector('#motion').textContent=
+  running?'Pause motion':'Resume motion';
+};
+
+document.querySelector('#reset').onclick=()=>{
+
+ camera.position.set(0,1.8,13.5);
+ controls.target.set(0,.8,0);
+ controls.update();
+};
+
+// ANIMATION LOOP
+
+const clock=new THREE.Clock();
+
+function animate(){
+
+ requestAnimationFrame(animate);
+
+ const t=clock.getElapsedTime();
+
+ if(running){
+
+  floatGroup.rotation.y=Math.sin(t*.12)*.08;
+
+  stem.rotation.z=-.04+Math.sin(t*.6)*.012;
+ }
+
+ controls.update();
+ renderer.render(scene,camera);
+}
+
+animate();
+
+// RESPONSIVE RESIZE
+
+addEventListener('resize',()=>{
+
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+});
+
+// FINISH LOADING
+
+loading.remove();
+
+}catch(error){
+
+ console.error(error);
+ loading.textContent=
+  'Unable to load the rose. Please check your internet connection and browser WebGL support.';
+ loading.style.padding='25px';
+ loading.style.textAlign='center';
+}
+
+</script>
+</body>
+</html>
